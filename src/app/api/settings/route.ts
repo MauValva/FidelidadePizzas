@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminUser } from "@/lib/require-admin";
+import { REAL_FLAVORS, RealFlavorId } from "@/types";
 
 export async function GET() {
   const user = await requireAdminUser();
@@ -17,18 +18,23 @@ export async function PUT(req: NextRequest) {
   const user = await requireAdminUser();
   if (!user) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
 
-  const { businessPhone, pixKey, promoTwoForSixty } = await req.json();
+  const { businessPhone, pixKey, promoTwoForSixty, availableFlavors } = await req.json();
   if (!businessPhone) {
     return NextResponse.json({ error: "Telefone é obrigatório." }, { status: 400 });
   }
 
   const supabase = createAdminClient();
+  const validFlavorIds = new Set(REAL_FLAVORS.map((flavor) => flavor.id));
+  const normalizedFlavors = Array.isArray(availableFlavors)
+    ? [...new Set(availableFlavors.filter((id): id is RealFlavorId => validFlavorIds.has(id)))]
+    : REAL_FLAVORS.map((flavor) => flavor.id);
   const { data, error } = await supabase
     .from("settings")
     .update({
       business_phone: String(businessPhone).replace(/\D/g, ""),
       pix_key: String(pixKey ?? "").trim(),
       promo_two_for_sixty: Boolean(promoTwoForSixty),
+      available_flavors: normalizedFlavors,
     })
     .eq("id", 1)
     .select()

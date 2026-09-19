@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { buildAccessLinkMessage, buildLoyaltyUpdateMessage, buildWhatsappUrl } from "@/lib/whatsapp";
-import { CustomerListItem, HistoryItem } from "@/types";
+import { CustomerListItem, HistoryItem, REAL_FLAVORS, RealFlavorId } from "@/types";
 
 export function AdminDashboard() {
   const router = useRouter();
@@ -13,6 +13,7 @@ export function AdminDashboard() {
   const [phoneInput, setPhoneInput] = useState("");
   const [pixKey, setPixKey] = useState("");
   const [promoTwoForSixty, setPromoTwoForSixty] = useState(false);
+  const [availableFlavors, setAvailableFlavors] = useState<RealFlavorId[]>(REAL_FLAVORS.map((flavor) => flavor.id));
   const [toast, setToast] = useState<string | null>(null);
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [historyFor, setHistoryFor] = useState<CustomerListItem | null>(null);
@@ -38,6 +39,7 @@ export function AdminDashboard() {
       setPhoneInput(data.business_phone);
       setPixKey(data.pix_key ?? "");
       setPromoTwoForSixty(Boolean(data.promo_two_for_sixty));
+      setAvailableFlavors(Array.isArray(data.available_flavors) ? data.available_flavors : REAL_FLAVORS.map((flavor) => flavor.id));
     }
   }, []);
 
@@ -78,7 +80,7 @@ export function AdminDashboard() {
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ businessPhone: phoneInput, pixKey, promoTwoForSixty }),
+      body: JSON.stringify({ businessPhone: phoneInput, pixKey, promoTwoForSixty, availableFlavors }),
     });
     if (res.ok) {
       setBusinessPhone(phoneInput);
@@ -132,6 +134,15 @@ export function AdminDashboard() {
         <StatCard num={totalPizzas} label="Pizzas registradas" />
         <StatCard num={nearReward} label="Clientes com 8+ pizzas" />
         <StatCard num={rewardsAvail} label="Recompensas disponíveis" />
+      </div>}
+
+      {activeScreen === "insights" && <div style={{ background: "white", borderRadius: 14, padding: 18, boxShadow: "var(--shadow)", marginBottom: 24 }}>
+        <h2 style={{ fontSize: 17, margin: "0 0 12px" }}>Sabores disponíveis</h2>
+        <p style={{ fontSize: 13, color: "var(--crust-soft)", margin: "0 0 12px" }}>Desmarque um sabor quando ele estiver temporariamente indisponível.</p>
+        <div style={{ display: "grid", gap: 10 }}>
+          {REAL_FLAVORS.map((flavor) => <label key={flavor.id} style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 14.5 }}><input type="checkbox" checked={availableFlavors.includes(flavor.id)} onChange={(event) => setAvailableFlavors((current) => event.target.checked ? [...current, flavor.id] : current.filter((id) => id !== flavor.id))} style={{ width: 17, height: 17, accentColor: "var(--tomato)" }} />{flavor.name}</label>)}
+        </div>
+        <button onClick={saveSettings} style={{ ...primaryBtn, marginTop: 16 }}>Salvar configurações</button>
       </div>}
 
       {activeScreen === "customers" && <><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>

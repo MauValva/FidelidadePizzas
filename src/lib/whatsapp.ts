@@ -1,9 +1,10 @@
 import {
-  FLAVORS,
   FlavorId,
   OrderItem,
   PIZZA_PRICE,
   PublicCustomer,
+  REAL_FLAVORS,
+  RealFlavorId,
 } from "@/types";
 import { calculateOrderTotal } from "@/lib/pricing";
 
@@ -11,8 +12,14 @@ export function formatMoney(value: number): string {
   return `R$ ${value.toFixed(2).replace(".", ",")}`;
 }
 
-function flavorName(id: FlavorId): string {
-  return FLAVORS.find((f) => f.id === id)?.name ?? id;
+function flavorName(id: RealFlavorId): string {
+  return REAL_FLAVORS.find((f) => f.id === id)?.name ?? id;
+}
+
+function itemName(item: OrderItem): string {
+  if (item.flavor !== "mista") return flavorName(item.flavor);
+  const mixed = item.mixedFlavors?.map(flavorName).join(" + ") ?? "2 sabores salgados";
+  return `Mista (${mixed})`;
 }
 
 /**
@@ -25,9 +32,10 @@ export function buildOrderMessage(params: {
   pixKey?: string;
   items: OrderItem[]; // itens pagos
   rewardFlavor?: FlavorId | null; // preenchido quando é resgate de recompensa
+  rewardMixedFlavors?: [RealFlavorId, RealFlavorId] | null;
   promoActive?: boolean;
 }): { message: string; total: number } {
-  const { customer, items, rewardFlavor, pixKey, promoActive = false } = params;
+  const { customer, items, rewardFlavor, rewardMixedFlavors, pixKey, promoActive = false } = params;
   const nonZeroItems = items.filter((i) => i.quantity > 0);
   const price = calculateOrderTotal(nonZeroItems, promoActive);
 
@@ -40,18 +48,18 @@ export function buildOrderMessage(params: {
 
   if (rewardFlavor) {
     lines.push("🎁 Pizza grátis:");
-    lines.push(`1x ${flavorName(rewardFlavor)}`);
+    lines.push(`1x ${rewardFlavor === "mista" ? `Mista (${rewardMixedFlavors?.map(flavorName).join(" + ") ?? "2 sabores salgados"})` : flavorName(rewardFlavor)}`);
     if (nonZeroItems.length > 0) {
       lines.push("");
       lines.push("🍕 Pizzas adicionais:");
       nonZeroItems.forEach((i) =>
-        lines.push(`${i.quantity}x ${flavorName(i.flavor)}`),
+        lines.push(`${i.quantity}x ${itemName(i)}`),
       );
     }
   } else {
     lines.push("🍕 Pedido:");
     nonZeroItems.forEach((i) =>
-      lines.push(`${i.quantity}x ${flavorName(i.flavor)}`),
+      lines.push(`${i.quantity}x ${itemName(i)}`),
     );
   }
 

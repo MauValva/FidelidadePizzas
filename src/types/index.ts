@@ -1,10 +1,15 @@
-export const FLAVORS = [
-  { id: "calabresa", name: "Calabresa" },
-  { id: "mussarela", name: "Mussarela" },
-  { id: "mista", name: "Mista" },
+export const REAL_FLAVORS = [
+  { id: "calabresa", name: "Calabresa", category: "savory" },
+  { id: "mussarela", name: "Mussarela", category: "savory" },
+  { id: "frango_requeijao", name: "Frango com requeijão", category: "savory" },
+  { id: "chocolate", name: "Chocolate", category: "sweet" },
 ] as const;
 
-export type FlavorId = (typeof FLAVORS)[number]["id"];
+export const MIXED_FLAVOR = { id: "mista", name: "Mista", category: "virtual" } as const;
+export const FLAVORS = [...REAL_FLAVORS, MIXED_FLAVOR] as const;
+export type RealFlavorId = (typeof REAL_FLAVORS)[number]["id"];
+export type FlavorId = RealFlavorId | "mista";
+export type FlavorCategory = (typeof REAL_FLAVORS)[number]["category"];
 
 export const PIZZA_PRICE = 35;
 export const LOYALTY_GOAL = 10;
@@ -12,12 +17,14 @@ export const LOYALTY_GOAL = 10;
 export type OrderItem = {
   flavor: FlavorId;
   quantity: number;
+  mixedFlavors?: [RealFlavorId, RealFlavorId];
 };
 
 export type AppSettings = {
   business_phone: string;
   pix_key: string;
   promo_two_for_sixty: boolean;
+  available_flavors: RealFlavorId[];
 };
 
 export type PublicCustomer = {
