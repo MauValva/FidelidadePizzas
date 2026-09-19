@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PIZZA_PRICE } from "@/types";
+import { calculateOrderTotal } from "@/lib/pricing";
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
@@ -22,11 +22,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
   }
 
+  const { data: settings } = await supabase.from("settings").select("promo_two_for_sixty").eq("id", 1).single();
+
   const nonZeroItems = items.filter((i: { quantity: number }) => i.quantity > 0);
-  const total = nonZeroItems.reduce(
-    (sum: number, i: { quantity: number }) => sum + i.quantity * PIZZA_PRICE,
-    0
-  );
+  const price = calculateOrderTotal(nonZeroItems, Boolean(settings?.promo_two_for_sixty));
 
   const { data: order, error: orderError } = await supabase
     .from("orders")
@@ -34,7 +33,7 @@ export async function POST(req: NextRequest) {
       customer_id: customer.id,
       items_json: nonZeroItems,
       reward_item: rewardFlavor ?? null,
-      total,
+      total: price.total,
     })
     .select()
     .single();

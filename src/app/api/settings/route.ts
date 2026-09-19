@@ -17,7 +17,7 @@ export async function PUT(req: NextRequest) {
   const user = await requireAdminUser();
   if (!user) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
 
-  const { businessPhone, pixKey } = await req.json();
+  const { businessPhone, pixKey, promoTwoForSixty } = await req.json();
   if (!businessPhone) {
     return NextResponse.json({ error: "Telefone é obrigatório." }, { status: 400 });
   }
@@ -28,6 +28,7 @@ export async function PUT(req: NextRequest) {
     .update({
       business_phone: String(businessPhone).replace(/\D/g, ""),
       pix_key: String(pixKey ?? "").trim(),
+      promo_two_for_sixty: Boolean(promoTwoForSixty),
     })
     .eq("id", 1)
     .select()

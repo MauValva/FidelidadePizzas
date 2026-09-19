@@ -14,6 +14,12 @@ export type OrderItem = {
   quantity: number;
 };
 
+export type AppSettings = {
+  business_phone: string;
+  pix_key: string;
+  promo_two_for_sixty: boolean;
+};
+
 export type PublicCustomer = {
   id: string;
   name: string;

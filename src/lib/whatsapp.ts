@@ -5,6 +5,7 @@ import {
   PIZZA_PRICE,
   PublicCustomer,
 } from "@/types";
+import { calculateOrderTotal } from "@/lib/pricing";
 
 export function formatMoney(value: number): string {
   return `R$ ${value.toFixed(2).replace(".", ",")}`;
@@ -24,13 +25,11 @@ export function buildOrderMessage(params: {
   pixKey?: string;
   items: OrderItem[]; // itens pagos
   rewardFlavor?: FlavorId | null; // preenchido quando é resgate de recompensa
+  promoActive?: boolean;
 }): { message: string; total: number } {
-  const { customer, items, rewardFlavor, pixKey } = params;
+  const { customer, items, rewardFlavor, pixKey, promoActive = false } = params;
   const nonZeroItems = items.filter((i) => i.quantity > 0);
-  const total = nonZeroItems.reduce(
-    (sum, i) => sum + i.quantity * PIZZA_PRICE,
-    0,
-  );
+  const price = calculateOrderTotal(nonZeroItems, promoActive);
 
   const lines: string[] = ["Olá! Gostaria de fazer um pedido de pizza.", ""];
   lines.push("📦 Entrega:");
@@ -56,8 +55,14 @@ export function buildOrderMessage(params: {
     );
   }
 
+  if (price.paidPizzaCount > 0 && promoActive) {
+    lines.push("");
+    if (price.promoPairs > 0) lines.push(`${price.promoPairs * 2} pizzas — Promoção: ${formatMoney(price.promoSubtotal)}`);
+    if (price.regularPizzas > 0) lines.push(`${price.regularPizzas} pizza${price.regularPizzas === 1 ? "" : "s"} — ${formatMoney(price.regularSubtotal)}`);
+  }
+
   lines.push("");
-  lines.push(`💰 Total: ${formatMoney(total)}`);
+  lines.push(`💰 Total: ${formatMoney(price.total)}`);
 
   if (pixKey?.trim()) {
     lines.push(
@@ -67,7 +72,7 @@ export function buildOrderMessage(params: {
     );
   }
 
-  return { message: lines.join("\n"), total };
+  return { message: lines.join("\n"), total: price.total };
 }
 
 export function buildWhatsappUrl(phone: string, message: string): string {

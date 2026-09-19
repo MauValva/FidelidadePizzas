@@ -21,6 +21,7 @@ export default async function FidelidadePage({ params }: { params: Promise<{ tok
   const { data: settings } = await supabase.from("settings").select("*").eq("id", 1).single();
   const businessPhone = settings?.business_phone ?? "";
   const pixKey = settings?.pix_key ?? "";
+  const promoActive = Boolean(settings?.promo_two_for_sixty);
 
   return (
     <CustomerCard
@@ -35,6 +36,7 @@ export default async function FidelidadePage({ params }: { params: Promise<{ tok
       }}
       businessPhone={businessPhone}
       pixKey={pixKey}
+      promoActive={promoActive}
     />
   );
 }

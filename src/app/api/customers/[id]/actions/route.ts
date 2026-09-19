@@ -4,13 +4,14 @@ import { requireAdminUser } from "@/lib/require-admin";
 import { getNotificationService } from "@/lib/notifications";
 import { LOYALTY_GOAL } from "@/types";
 
-type ActionBody = { action: "add" | "remove" | "redeem" };
+type ActionBody = { action: "add" | "remove" | "redeem"; quantity?: number };
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await requireAdminUser();
   if (!user) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
 
-  const { action } = (await req.json()) as ActionBody;
+  const { action, quantity: rawQuantity } = (await req.json()) as ActionBody;
+  const quantity = Number.isInteger(rawQuantity) ? Math.max(1, Number(rawQuantity)) : 1;
   const { id } = await params;
   const supabase = createAdminClient();
 
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       );
     }
 
-    const newPoints = customer.loyalty_points + 1;
+    const newPoints = Math.min(LOYALTY_GOAL, customer.loyalty_points + quantity);
     const rewardAvailable = newPoints >= LOYALTY_GOAL;
 
     const { data: updated, error: updateError } = await supabase
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .update({
         loyalty_points: newPoints,
         reward_available: rewardAvailable,
-        total_pizzas: customer.total_pizzas + 1,
+        total_pizzas: customer.total_pizzas + quantity,
         last_purchase_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await supabase.from("loyalty_transactions").insert({
       customer_id: customer.id,
       type: "purchase",
-      points: 1,
+      points: quantity,
       balance_after: newPoints,
     });
 
@@ -78,14 +79,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "O saldo já está em zero." }, { status: 400 });
     }
 
-    const newPoints = customer.loyalty_points - 1;
+    const newPoints = Math.max(0, customer.loyalty_points - quantity);
 
     const { data: updated, error: updateError } = await supabase
       .from("customers")
       .update({
         loyalty_points: newPoints,
         reward_available: false,
-        total_pizzas: Math.max(0, customer.total_pizzas - 1),
+        total_pizzas: Math.max(0, customer.total_pizzas - quantity),
         updated_at: new Date().toISOString(),
       })
       .eq("id", customer.id)

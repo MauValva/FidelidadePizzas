@@ -12,11 +12,13 @@ export function AdminDashboard() {
   const [businessPhone, setBusinessPhone] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
   const [pixKey, setPixKey] = useState("");
+  const [promoTwoForSixty, setPromoTwoForSixty] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [historyFor, setHistoryFor] = useState<CustomerListItem | null>(null);
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
   const [activeScreen, setActiveScreen] = useState<"customers" | "insights" | "profile">("customers");
+  const [manageFor, setManageFor] = useState<CustomerListItem | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -35,6 +37,7 @@ export function AdminDashboard() {
       setBusinessPhone(data.business_phone);
       setPhoneInput(data.business_phone);
       setPixKey(data.pix_key ?? "");
+      setPromoTwoForSixty(Boolean(data.promo_two_for_sixty));
     }
   }, []);
 
@@ -54,17 +57,17 @@ export function AdminDashboard() {
     window.open(buildWhatsappUrl(customer.whatsapp, message), "_blank", "noopener,noreferrer");
   }
 
-  async function runAction(id: string, action: "add" | "remove" | "redeem", label: string) {
+  async function runAction(id: string, action: "add" | "remove" | "redeem", label: string, quantity = 1) {
     const res = await fetch(`/api/customers/${id}/actions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, quantity }),
     });
     if (res.ok) {
       const updated = (await res.json()) as CustomerListItem;
       showToast(label);
       loadCustomers();
-      if (action !== "redeem") openCustomerWhatsapp(updated);
+      if (action === "add") openCustomerWhatsapp(updated);
     } else {
       const err = await res.json().catch(() => ({}));
       showToast(err.error ?? "Não foi possível completar a ação.");
@@ -75,7 +78,7 @@ export function AdminDashboard() {
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ businessPhone: phoneInput, pixKey }),
+      body: JSON.stringify({ businessPhone: phoneInput, pixKey, promoTwoForSixty }),
     });
     if (res.ok) {
       setBusinessPhone(phoneInput);
@@ -194,14 +197,12 @@ export function AdminDashboard() {
                       </button>
                     ) : (
                       <>
-                        <button onClick={() => runAction(c.id, "add", `+1 pizza para ${c.name}`)} style={addPizzaBtn}>
+                        <button onClick={() => setManageFor(c)} style={addPizzaBtn}>
                           + Pizza
-                        </button>
-                        <button onClick={() => runAction(c.id, "remove", `-1 pizza para ${c.name}`)} style={iconBtn}>
-                          −1
                         </button>
                       </>
                     )}
+                    {c.reward_available && <button onClick={() => setManageFor(c)} style={iconBtn} aria-label="Gerenciar pizzas">⚙</button>}
                     <button onClick={() => openHistory(c)} style={iconBtn}>
                       🕓
                     </button>
@@ -219,6 +220,10 @@ export function AdminDashboard() {
         <label style={{ marginLeft: 12 }}>
           Chave PIX:
           <input value={pixKey} onChange={(e) => setPixKey(e.target.value)} style={{ marginLeft: 6, padding: "6px 10px", borderRadius: 8, border: "1.5px solid var(--line)", fontSize: 13 }} placeholder="CPF, e-mail, telefone ou aleatória" />
+        </label>
+        <label style={{ display: "block", marginTop: 14, color: "var(--crust)" }}>
+          <input type="checkbox" checked={promoTwoForSixty} onChange={(e) => setPromoTwoForSixty(e.target.checked)} style={{ marginRight: 8 }} />
+          Ativar promoção: 2 pizzas por R$ 60
         </label>
         <button onClick={saveSettings} style={{ ...iconBtn, width: "auto", padding: "6px 12px", marginLeft: 6 }}>
           Salvar
@@ -240,6 +245,11 @@ export function AdminDashboard() {
       {historyFor && (
         <HistoryModal customer={historyFor} history={history} onClose={() => setHistoryFor(null)} />
       )}
+
+      {manageFor && <ManagePizzasModal customer={manageFor} onClose={() => setManageFor(null)} onAction={async (action, quantity) => {
+        await runAction(manageFor.id, action, action === "add" ? `+${quantity} pizza(s) para ${manageFor.name}` : `${quantity} pizza(s) removida(s) de ${manageFor.name}`, quantity);
+        setManageFor(null);
+      }} />}
 
       {toast && (
         <div
@@ -409,6 +419,30 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
       </button>
     </Overlay>
   );
+}
+
+function ManagePizzasModal({ customer, onClose, onAction }: { customer: CustomerListItem; onClose: () => void; onAction: (action: "add" | "remove", quantity: number) => Promise<void> }) {
+  const [quantity, setQuantity] = useState(1);
+  const [saving, setSaving] = useState(false);
+  async function submit(action: "add" | "remove") {
+    setSaving(true);
+    await onAction(action, quantity);
+    setSaving(false);
+  }
+  return <Overlay onClose={onClose}>
+    <h2 style={{ marginTop: 0 }}>Gerenciar pizzas</h2>
+    <p style={{ color: "var(--crust-soft)", fontSize: 13.5 }}>{customer.name} — progresso atual: {customer.loyalty_points}/10</p>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, margin: "24px 0" }}>
+      <button onClick={() => setQuantity((q) => Math.max(1, q - 1))} style={iconBtn}>−</button>
+      <strong style={{ fontSize: 24, minWidth: 28, textAlign: "center" }}>{quantity}</strong>
+      <button onClick={() => setQuantity((q) => q + 1)} style={iconBtn}>+</button>
+    </div>
+    <div style={{ display: "grid", gap: 9 }}>
+      <button disabled={saving} onClick={() => submit("add")} style={primaryBtn}>{saving ? "Salvando..." : "Adicionar pizzas"}</button>
+      <button disabled={saving || quantity > customer.loyalty_points} onClick={() => submit("remove")} style={{ ...ghostBtn, opacity: quantity > customer.loyalty_points ? 0.5 : 1 }}>Remover pizzas</button>
+    </div>
+    <p style={{ color: "var(--crust-soft)", fontSize: 12, marginBottom: 0 }}>Adicionar envia a atualização pelo WhatsApp. Remover serve apenas para correção e não envia mensagem.</p>
+  </Overlay>;
 }
 
 function HistoryModal({ customer, history, onClose }: { customer: CustomerListItem; history: HistoryItem[] | null; onClose: () => void }) {
