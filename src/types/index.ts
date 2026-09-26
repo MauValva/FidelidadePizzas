@@ -25,6 +25,7 @@ export type AppSettings = {
   pix_key: string;
   promo_two_for_sixty: boolean;
   available_flavors: RealFlavorId[];
+  not_serving_today: boolean;
 };
 
 export type PublicCustomer = {

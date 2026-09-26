@@ -22,6 +22,7 @@ export default async function FidelidadePage({ params }: { params: Promise<{ tok
   const businessPhone = settings?.business_phone ?? "";
   const pixKey = settings?.pix_key ?? "";
   const promoActive = Boolean(settings?.promo_two_for_sixty);
+  const notServingToday = Boolean(settings?.not_serving_today);
   const availableFlavors = Array.isArray(settings?.available_flavors)
     ? settings.available_flavors
     : ["calabresa", "mussarela", "frango_requeijao", "chocolate"];
@@ -41,6 +42,7 @@ export default async function FidelidadePage({ params }: { params: Promise<{ tok
       pixKey={pixKey}
       promoActive={promoActive}
       availableFlavors={availableFlavors}
+      notServingToday={notServingToday}
     />
   );
 }

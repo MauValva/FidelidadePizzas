@@ -20,9 +20,10 @@ export async function POST(req: NextRequest) {
   const supabase = createAdminClient();
   const [{ data: customer, error: customerError }, { data: settings }] = await Promise.all([
     supabase.from("customers").select("id").eq("unique_token", token).single(),
-    supabase.from("settings").select("promo_two_for_sixty, available_flavors").eq("id", 1).single(),
+    supabase.from("settings").select("promo_two_for_sixty, available_flavors, not_serving_today").eq("id", 1).single(),
   ]);
   if (customerError || !customer) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
+  if (settings?.not_serving_today) return NextResponse.json({ error: "Hoje não estamos atendendo. Voltamos amanhã com o expediente normal." }, { status: 409 });
 
   const availableIds = Array.isArray(settings?.available_flavors) ? settings.available_flavors : REAL_FLAVORS.map((f) => f.id);
   const available = new Set(availableIds);

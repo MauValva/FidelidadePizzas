@@ -13,6 +13,7 @@ export function AdminDashboard() {
   const [phoneInput, setPhoneInput] = useState("");
   const [pixKey, setPixKey] = useState("");
   const [promoTwoForSixty, setPromoTwoForSixty] = useState(false);
+  const [notServingToday, setNotServingToday] = useState(false);
   const [availableFlavors, setAvailableFlavors] = useState<RealFlavorId[]>(REAL_FLAVORS.map((flavor) => flavor.id));
   const [toast, setToast] = useState<string | null>(null);
   const [showNewCustomer, setShowNewCustomer] = useState(false);
@@ -39,6 +40,7 @@ export function AdminDashboard() {
       setPhoneInput(data.business_phone);
       setPixKey(data.pix_key ?? "");
       setPromoTwoForSixty(Boolean(data.promo_two_for_sixty));
+      setNotServingToday(Boolean(data.not_serving_today));
       setAvailableFlavors(Array.isArray(data.available_flavors) ? data.available_flavors : REAL_FLAVORS.map((flavor) => flavor.id));
     }
   }, []);
@@ -80,11 +82,11 @@ export function AdminDashboard() {
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ businessPhone: phoneInput, pixKey, promoTwoForSixty, availableFlavors }),
+      body: JSON.stringify({ businessPhone: phoneInput, pixKey, promoTwoForSixty, notServingToday, availableFlavors }),
     });
     if (res.ok) {
       setBusinessPhone(phoneInput);
-      showToast("Número salvo");
+      showToast("Configurações salvas");
     }
   }
 
@@ -235,6 +237,10 @@ export function AdminDashboard() {
         <label style={{ display: "block", marginTop: 14, color: "var(--crust)" }}>
           <input type="checkbox" checked={promoTwoForSixty} onChange={(e) => setPromoTwoForSixty(e.target.checked)} style={{ marginRight: 8 }} />
           Ativar promoção: 2 pizzas por R$ 60
+        </label>
+        <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 14, color: "var(--crust)", lineHeight: 1.4 }}>
+          <input type="checkbox" checked={notServingToday} onChange={(e) => setNotServingToday(e.target.checked)} style={{ marginTop: 3 }} />
+          <span><strong>Hoje não estamos atendendo</strong><small style={{ display: "block", color: "var(--crust-soft)" }}>Oculta os pedidos dos clientes e informa que o expediente normal volta amanhã.</small></span>
         </label>
         <button onClick={saveSettings} style={{ ...iconBtn, width: "auto", padding: "6px 12px", marginLeft: 6 }}>
           Salvar

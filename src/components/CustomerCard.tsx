@@ -5,12 +5,12 @@ import { FLAVORS, FlavorId, LOYALTY_GOAL, PIZZA_PRICE, PublicCustomer, REAL_FLAV
 import { calculateOrderTotal } from "@/lib/pricing";
 import { buildOrderMessage, buildWhatsappUrl, formatMoney } from "@/lib/whatsapp";
 
-type Props = { customer: PublicCustomer; businessPhone: string; pixKey: string; promoActive: boolean; availableFlavors: RealFlavorId[] };
+type Props = { customer: PublicCustomer; businessPhone: string; pixKey: string; promoActive: boolean; availableFlavors: RealFlavorId[]; notServingToday: boolean };
 type Quantities = Record<RealFlavorId, number>;
 type OrderItem = { flavor: FlavorId; quantity: number; mixedFlavors?: [RealFlavorId, RealFlavorId] };
 const emptyQuantities = (): Quantities => ({ calabresa: 0, mussarela: 0, frango_requeijao: 0, chocolate: 0 });
 
-export function CustomerCard({ customer, businessPhone, pixKey, promoActive, availableFlavors }: Props) {
+export function CustomerCard({ customer, businessPhone, pixKey, promoActive, availableFlavors, notServingToday }: Props) {
   const [modalOpen, setModalOpen] = useState(false);
   const [quantities, setQuantities] = useState<Quantities>(emptyQuantities);
   const [mixedItems, setMixedItems] = useState<OrderItem[]>([]);
@@ -28,6 +28,19 @@ export function CustomerCard({ customer, businessPhone, pixKey, promoActive, ava
   const items: OrderItem[] = [...available.map((f) => ({ flavor: f.id, quantity: quantities[f.id] })), ...mixedItems];
   const price = calculateOrderTotal(items, promoActive);
   const remaining = LOYALTY_GOAL - customer.loyaltyPoints;
+
+  if (notServingToday) {
+    return <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100vh", background: "var(--dough)" }}>
+      <div style={{ background: "var(--char)", color: "var(--dough)", padding: "28px 22px 34px" }}><p style={{ fontSize: 13, color: "var(--cheese)", fontWeight: 600, margin: "0 0 6px" }}>Pizzas Viver Canoas</p><h1 style={{ margin: 0, fontSize: 26, fontWeight: 600 }}>Olá, {customer.name}!</h1><p style={{ marginTop: 2, fontSize: 15, color: "rgba(251,243,230,0.7)" }}>Bloco {customer.block} — Apartamento {customer.apartment}</p></div>
+      <div style={{ margin: "-20px 16px 0", background: "white", borderRadius: 20, boxShadow: "var(--shadow)", padding: "24px 20px", position: "relative", zIndex: 2, textAlign: "center" }}>
+        <div style={{ fontSize: 48, lineHeight: 1, marginBottom: 14 }}>🍕</div>
+        <h2 style={{ margin: "0 0 10px", fontSize: 23, color: "var(--crust)" }}>Hoje não estamos atendendo</h2>
+        <p style={{ margin: 0, color: "var(--crust-soft)", fontSize: 15, lineHeight: 1.55 }}>Nosso forno está descansando hoje, mas amanhã voltamos com o expediente normal e com tudo pronto para receber seu pedido.</p>
+        <div style={{ marginTop: 18, padding: "12px 14px", borderRadius: 12, background: "#fff0c2", color: "var(--crust)", fontSize: 14, fontWeight: 600 }}>Volte amanhã — esperamos você! 💛</div>
+      </div>
+      <div style={{ margin: "22px 16px", background: "white", borderRadius: 20, boxShadow: "var(--shadow)", padding: "20px" }}><p style={{ margin: "0 0 10px", color: "var(--crust-soft)", fontSize: 13.5 }}>Seu cartão fidelidade continua salvo:</p><div style={{ fontSize: 32, fontWeight: 600 }}>{customer.loyaltyPoints}<small style={{ fontSize: 16, fontWeight: 400, color: "var(--crust-soft)" }}>/{LOYALTY_GOAL} pizzas</small></div><div style={{ display: "flex", gap: 7, marginTop: 12, flexWrap: "wrap" }}>{Array.from({ length: LOYALTY_GOAL }).map((_, i) => <span key={i} role="img" aria-label={i < customer.loyaltyPoints ? "Pizza acumulada" : "Pizza restante"} style={{ fontSize: 22, lineHeight: 1, filter: i < customer.loyaltyPoints ? "none" : "grayscale(1)", opacity: i < customer.loyaltyPoints ? 1 : 0.35 }}>🍕</span>)}</div></div>
+    </div>;
+  }
 
   function updateQty(flavor: RealFlavorId, delta: number) { setQuantities((prev) => ({ ...prev, [flavor]: Math.max(0, prev[flavor] + delta) })); }
   function openOrderModal() { setQuantities(emptyQuantities()); setMixedItems([]); setRewardFlavor(available[0]?.id ?? "calabresa"); setRewardMixedFlavors(null); setRewardStage(isRewardOrder ? "reward" : "additional"); setMixedTarget(null); setModalOpen(true); }

@@ -63,6 +63,7 @@ create table if not exists settings (
   business_phone text not null default '5551999999999',
   pix_key text not null default '',
   promo_two_for_sixty boolean not null default false,
+  not_serving_today boolean not null default false,
   available_flavors text[] not null default array['calabresa', 'mussarela', 'frango_requeijao', 'chocolate'],
   constraint settings_single_row check (id = 1)
 );
@@ -70,6 +71,7 @@ create table if not exists settings (
 -- Compatibilidade com bancos criados antes da chave PIX.
 alter table settings add column if not exists pix_key text not null default '';
 alter table settings add column if not exists promo_two_for_sixty boolean not null default false;
+alter table settings add column if not exists not_serving_today boolean not null default false;
 alter table settings add column if not exists available_flavors text[] not null default array['calabresa', 'mussarela', 'frango_requeijao', 'chocolate'];
 
 -- Compatibilidade com bancos criados antes do registro da última compra.
