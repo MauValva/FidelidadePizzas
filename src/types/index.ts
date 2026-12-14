@@ -3,7 +3,12 @@ export const REAL_FLAVORS = [
   { id: "mussarela", name: "Mussarela", category: "savory" },
   { id: "frango_requeijao", name: "Frango com requeijão", category: "savory" },
   { id: "chocolate", name: "Chocolate", category: "sweet" },
+  { id: "alho", name: "Alho", category: "savory" },
+  { id: "bacon_milho", name: "Bacon com Milho", category: "savory" },
 ] as const;
+
+export const MENU_FLAVORS: readonly (typeof REAL_FLAVORS)[number][] = REAL_FLAVORS.filter((flavor) => flavor.id !== "chocolate");
+export const DEFAULT_AVAILABLE_FLAVORS: RealFlavorId[] = ["calabresa", "mussarela", "frango_requeijao"];
 
 export const MIXED_FLAVOR = { id: "mista", name: "Mista", category: "virtual" } as const;
 export const FLAVORS = [...REAL_FLAVORS, MIXED_FLAVOR] as const;

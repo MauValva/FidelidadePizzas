@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminUser } from "@/lib/require-admin";
-import { REAL_FLAVORS, RealFlavorId } from "@/types";
+import { DEFAULT_AVAILABLE_FLAVORS, MENU_FLAVORS, RealFlavorId } from "@/types";
 
 export async function GET() {
   const user = await requireAdminUser();
@@ -24,10 +24,10 @@ export async function PUT(req: NextRequest) {
   }
 
   const supabase = createAdminClient();
-  const validFlavorIds = new Set(REAL_FLAVORS.map((flavor) => flavor.id));
+  const validFlavorIds = new Set(MENU_FLAVORS.map((flavor) => flavor.id));
   const normalizedFlavors = Array.isArray(availableFlavors)
     ? [...new Set(availableFlavors.filter((id): id is RealFlavorId => validFlavorIds.has(id)))]
-    : REAL_FLAVORS.map((flavor) => flavor.id);
+    : DEFAULT_AVAILABLE_FLAVORS;
   const { data, error } = await supabase
     .from("settings")
     .update({

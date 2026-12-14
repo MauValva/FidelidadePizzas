@@ -4,22 +4,26 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { buildAccessLinkMessage, buildLoyaltyUpdateMessage, buildWhatsappUrl } from "@/lib/whatsapp";
-import { CustomerListItem, HistoryItem, REAL_FLAVORS, RealFlavorId } from "@/types";
+import { CustomerListItem, DEFAULT_AVAILABLE_FLAVORS, HistoryItem, MENU_FLAVORS, RealFlavorId } from "@/types";
+import { formatCustomerName } from "@/lib/customer-name";
+import { searchKey } from "@/lib/search";
+import { RecipesPanel } from "@/components/RecipesPanel";
 
 export function AdminDashboard() {
   const router = useRouter();
   const [customers, setCustomers] = useState<CustomerListItem[] | null>(null);
+  const [customerSearch, setCustomerSearch] = useState("");
   const [businessPhone, setBusinessPhone] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
   const [pixKey, setPixKey] = useState("");
   const [promoTwoForSixty, setPromoTwoForSixty] = useState(false);
   const [notServingToday, setNotServingToday] = useState(false);
-  const [availableFlavors, setAvailableFlavors] = useState<RealFlavorId[]>(REAL_FLAVORS.map((flavor) => flavor.id));
+  const [availableFlavors, setAvailableFlavors] = useState<RealFlavorId[]>(DEFAULT_AVAILABLE_FLAVORS);
   const [toast, setToast] = useState<string | null>(null);
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [historyFor, setHistoryFor] = useState<CustomerListItem | null>(null);
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
-  const [activeScreen, setActiveScreen] = useState<"customers" | "insights" | "profile">("customers");
+  const [activeScreen, setActiveScreen] = useState<"customers" | "insights" | "recipes" | "profile">("customers");
   const [manageFor, setManageFor] = useState<CustomerListItem | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -41,7 +45,7 @@ export function AdminDashboard() {
       setPixKey(data.pix_key ?? "");
       setPromoTwoForSixty(Boolean(data.promo_two_for_sixty));
       setNotServingToday(Boolean(data.not_serving_today));
-      setAvailableFlavors(Array.isArray(data.available_flavors) ? data.available_flavors : REAL_FLAVORS.map((flavor) => flavor.id));
+      setAvailableFlavors(Array.isArray(data.available_flavors) ? data.available_flavors : DEFAULT_AVAILABLE_FLAVORS);
     }
   }, []);
 
@@ -116,8 +120,14 @@ export function AdminDashboard() {
 
   const totalPizzas = customers.reduce((s, c) => s + c.total_pizzas, 0);
   const nearReward = customers.filter((c) => c.loyalty_points >= 8 && c.loyalty_points < 10).length;
+  const customerQuery = searchKey(customerSearch);
+  const visibleCustomers = customerQuery
+    ? customers.filter(({ name, block, apartment }) =>
+        [name, block, apartment, `${block}-${apartment}`].some((value) => searchKey(value).includes(customerQuery)),
+      )
+    : customers;
   const rewardsAvail = customers.filter((c) => c.reward_available).length;
-  const screenTitle = activeScreen === "customers" ? "Clientes" : activeScreen === "insights" ? "Informações" : "Perfil";
+  const screenTitle = { customers: "Clientes", insights: "Informações", recipes: "Receitas", profile: "Perfil" }[activeScreen];
 
   return (
     <div style={{ maxWidth: 900, margin: "0 auto", padding: "24px 18px 104px", minHeight: "100vh" }}>
@@ -131,6 +141,8 @@ export function AdminDashboard() {
         </button>
       </div>
 
+      {activeScreen === "recipes" && <RecipesPanel />}
+
       {activeScreen === "insights" && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 24 }}>
         <StatCard num={customers.length} label="Clientes" />
         <StatCard num={totalPizzas} label="Pizzas registradas" />
@@ -142,7 +154,7 @@ export function AdminDashboard() {
         <h2 style={{ fontSize: 17, margin: "0 0 12px" }}>Sabores disponíveis</h2>
         <p style={{ fontSize: 13, color: "var(--crust-soft)", margin: "0 0 12px" }}>Desmarque um sabor quando ele estiver temporariamente indisponível.</p>
         <div style={{ display: "grid", gap: 10 }}>
-          {REAL_FLAVORS.map((flavor) => <label key={flavor.id} style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 14.5 }}><input type="checkbox" checked={availableFlavors.includes(flavor.id)} onChange={(event) => setAvailableFlavors((current) => event.target.checked ? [...current, flavor.id] : current.filter((id) => id !== flavor.id))} style={{ width: 17, height: 17, accentColor: "var(--tomato)" }} />{flavor.name}</label>)}
+          {MENU_FLAVORS.map((flavor) => <label key={flavor.id} style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 14.5 }}><input type="checkbox" checked={availableFlavors.includes(flavor.id)} onChange={(event) => setAvailableFlavors((current) => event.target.checked ? [...current, flavor.id] : current.filter((id) => id !== flavor.id))} style={{ width: 17, height: 17, accentColor: "var(--tomato)" }} />{flavor.name}</label>)}
         </div>
         <button onClick={saveSettings} style={{ ...primaryBtn, marginTop: 16 }}>Salvar configurações</button>
       </div>}
@@ -153,6 +165,18 @@ export function AdminDashboard() {
           + Novo cliente
         </button>
       </div>
+
+      <label style={{ display: "grid", gap: 6, fontWeight: 600, marginBottom: 14 }}>
+        Buscar cliente
+        <input
+          type="search"
+          value={customerSearch}
+          onChange={(event) => setCustomerSearch(event.target.value)}
+          placeholder="Nome, bloco ou apartamento"
+          style={fieldInput}
+        />
+      </label>
+      {customerQuery && visibleCustomers.length === 0 && <p role="status">Nenhum cliente encontrado.</p>}
 
       <div style={{ overflowX: "auto" }}>
         <table className="customer-list-table" style={{ width: "100%", borderCollapse: "collapse", background: "white", borderRadius: 14, overflow: "hidden", boxShadow: "var(--shadow)" }}>
@@ -167,7 +191,7 @@ export function AdminDashboard() {
             </tr>
           </thead>
           <tbody>
-            {customers.map((c) => (
+            {visibleCustomers.map((c) => (
               <tr key={c.id}>
                 <Td label="Cliente">
                   {c.name}
@@ -289,9 +313,10 @@ export function AdminDashboard() {
       )}
 
       <nav aria-label="Navegação do painel" style={bottomNav}>
-        <div style={{ maxWidth: 520, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", padding: "7px 12px" }}>
+        <div style={{ maxWidth: 520, margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", padding: "7px 12px" }}>
           <NavItem icon="👥" label="Clientes" active={activeScreen === "customers"} onClick={() => setActiveScreen("customers")} />
           <NavItem icon="📊" label="Informações" active={activeScreen === "insights"} onClick={() => setActiveScreen("insights")} />
+          <NavItem icon="📋" label="Receitas" active={activeScreen === "recipes"} onClick={() => setActiveScreen("recipes")} />
           <NavItem icon="⚙️" label="Perfil" active={activeScreen === "profile"} onClick={() => setActiveScreen("profile")} />
         </div>
       </nav>
@@ -418,7 +443,7 @@ function NewCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreat
       <h2 style={{ marginTop: 0 }}>Novo cliente</h2>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <Field label="Nome" full>
-          <input value={name} onChange={(e) => setName(e.target.value)} style={fieldInput} placeholder="Nome do cliente" />
+          <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setName(formatCustomerName(name))} autoCapitalize="words" style={fieldInput} placeholder="Nome do cliente" />
         </Field>
         <Field label="Bloco">
           <input value={block} onChange={(e) => setBlock(e.target.value)} style={fieldInput} placeholder="B" />

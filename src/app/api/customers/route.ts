@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { nanoid } from "nanoid";
+import { formatCustomerName } from "@/lib/customer-name";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminUser } from "@/lib/require-admin";
 
@@ -23,10 +24,11 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const { name, whatsapp, block, apartment } = body ?? {};
+  const normalizedName = typeof name === "string" ? formatCustomerName(name.trim()) : "";
   const normalizedBlock = typeof block === "string" ? block.trim().toUpperCase() : "";
   const normalizedApartment = typeof apartment === "string" ? apartment.trim() : "";
 
-  if (!name || !whatsapp || !normalizedBlock || !normalizedApartment) {
+  if (!normalizedName || !whatsapp || !normalizedBlock || !normalizedApartment) {
     return NextResponse.json(
       { error: "Nome, WhatsApp, bloco e apartamento são obrigatórios." },
       { status: 400 }
@@ -53,7 +55,7 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await supabase
     .from("customers")
-    .insert({ name, whatsapp, block: normalizedBlock, apartment: normalizedApartment, unique_token: uniqueToken })
+    .insert({ name: normalizedName, whatsapp, block: normalizedBlock, apartment: normalizedApartment, unique_token: uniqueToken })
     .select()
     .single();
 
