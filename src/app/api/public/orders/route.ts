@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { calculateOrderTotal } from "@/lib/pricing";
-import { REAL_FLAVORS, RealFlavorId } from "@/types";
+import { DEFAULT_AVAILABLE_FLAVORS, MENU_FLAVORS, RealFlavorId } from "@/types";
 
 type IncomingItem = { flavor: string; quantity: number; mixedFlavors?: string[] };
 
@@ -25,9 +25,9 @@ export async function POST(req: NextRequest) {
   if (customerError || !customer) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
   if (settings?.not_serving_today) return NextResponse.json({ error: "Hoje não estamos atendendo. Voltamos amanhã com o expediente normal." }, { status: 409 });
 
-  const availableIds = Array.isArray(settings?.available_flavors) ? settings.available_flavors : REAL_FLAVORS.map((f) => f.id);
-  const available = new Set(availableIds);
-  const savory = new Set(REAL_FLAVORS.filter((f) => f.category === "savory").map((f) => f.id));
+  const availableIds = Array.isArray(settings?.available_flavors) ? settings.available_flavors : DEFAULT_AVAILABLE_FLAVORS;
+  const available = new Set(MENU_FLAVORS.filter(({ id }) => availableIds.includes(id)).map(({ id }) => id));
+  const savory = new Set(MENU_FLAVORS.filter((f) => f.category === "savory").map((f) => f.id));
   const nonZeroItems = items.filter((item: IncomingItem) => Number.isInteger(item.quantity) && item.quantity > 0);
   const invalidItem = nonZeroItems.find((item: IncomingItem) => !validateFlavor(item.flavor, item.mixedFlavors, available, savory));
   const validReward = !rewardFlavor || validateFlavor(rewardFlavor, rewardMixedFlavors, available, savory);
