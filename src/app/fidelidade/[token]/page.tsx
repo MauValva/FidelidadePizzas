@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { DEFAULT_AVAILABLE_FLAVORS } from "@/types";
 import { CustomerCard } from "@/components/CustomerCard";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export default async function FidelidadePage({ params }: { params: Promise<{ tok
   const notServingToday = Boolean(settings?.not_serving_today);
   const availableFlavors = Array.isArray(settings?.available_flavors)
     ? settings.available_flavors
-    : ["calabresa", "mussarela", "frango_requeijao", "chocolate"];
+    : DEFAULT_AVAILABLE_FLAVORS;
 
   return (
     <CustomerCard
