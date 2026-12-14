@@ -93,7 +93,7 @@ function IngredientList({ ingredients, divisor }: { ingredients: readonly Ingred
   return (
     <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
       {ingredients.map(({ name, amount, unit }) => (
-        <li key={name} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "4px 0" }}>
+        <li key={name} className="recipe-ingredient">
           <span>{name}</span>
           <strong>{amount === undefined ? unit : `${number.format(Math.ceil(amount / divisor))} ${unit}`}</strong>
         </li>
