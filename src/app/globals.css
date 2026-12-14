@@ -11,6 +11,8 @@
   --char: #241512;
   --white: #ffffff;
   --line: rgba(58, 35, 24, 0.14);
+  --guide-line: rgba(158, 53, 32, 0.30);
+  --guide-tint: rgba(158, 53, 32, 0.045);
   --shadow: 0 8px 24px rgba(36, 21, 18, 0.12);
 }
 
@@ -49,6 +51,88 @@ input {
   font-family: inherit;
 }
 
+.admin-screen {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 18px 104px;
+  min-height: 100vh;
+}
+
+.customers-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: 64px;
+}
+
+.customers-screen > :not(.customer-list-scroll) {
+  flex-shrink: 0;
+}
+
+.customer-list-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+}
+
+.customer-list-table {
+  width: 100%;
+  border-spacing: 0;
+  background: var(--white);
+  border-radius: 14px;
+}
+
+.customer-list-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--dough-deep);
+}
+
+.customer-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.customer-history-button {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--tomato-deep);
+}
+
+@media (min-width: 641px) {
+  .customer-list-table tbody tr:nth-child(even) {
+    background: var(--guide-tint);
+  }
+}
+
+.recipe-ingredient {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+}
+
+.recipe-ingredient strong {
+  order: 2;
+  flex-shrink: 0;
+}
+
+.recipe-ingredient::after {
+  content: "";
+  order: 1;
+  flex: 1;
+  border-bottom: 1px dotted var(--guide-line);
+}
+
 @media (max-width: 640px) {
   .customer-list-table,
   .customer-list-table tbody,
@@ -72,38 +156,74 @@ input {
     gap: 12px;
   }
 
-  .customer-list-table tr {
+  .customer-list-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     background: var(--white);
     border-radius: 14px;
     box-shadow: var(--shadow);
     overflow: hidden;
-    padding: 4px 0;
+    padding-top: 4px;
   }
 
   .customer-list-table td {
     border: 0 !important;
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 8px;
     padding: 9px 14px !important;
     text-align: right;
   }
 
-  .customer-list-table td::before {
+  .customer-list-table td[data-label]::before {
     content: attr(data-label);
     color: var(--crust-soft);
-    flex: 0 0 82px;
+    flex-shrink: 0;
     font-size: 12px;
     font-weight: 600;
     text-align: left;
   }
 
-  .customer-list-table td:first-child {
-    align-items: flex-start;
+  .customer-list-table td[data-label]:nth-child(even) {
+    background: var(--guide-tint);
   }
 
-  .customer-list-table td:last-child > div {
-    justify-content: flex-end;
+  .customer-list-table td[data-label]::after {
+    content: "";
+    order: 1;
+    flex: 1;
+    min-width: 8px;
+    border-bottom: 1px dotted var(--guide-line);
+  }
+
+  .customer-field-value {
+    order: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .customer-list-table td.customer-card-link,
+  .customer-list-table td.customer-card-actions {
+    grid-column: auto;
+    align-items: center;
+    border-top: 1px solid var(--line) !important;
+  }
+
+  .customer-list-table td.customer-card-link {
+    padding: 7px 6px 7px 14px !important;
+  }
+
+  .customer-list-table td.customer-card-actions {
+    padding: 7px 14px 7px 0 !important;
+  }
+
+  .customer-card-actions .customer-field-value {
+    width: 100%;
+  }
+
+  .customer-card-actions .customer-action-buttons {
+    flex-wrap: nowrap;
   }
 }
