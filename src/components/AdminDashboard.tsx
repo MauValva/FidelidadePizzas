@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { buildAccessLinkMessage, buildLoyaltyUpdateMessage, buildWhatsappUrl } from "@/lib/whatsapp";
@@ -13,6 +13,7 @@ export function AdminDashboard() {
   const router = useRouter();
   const [customers, setCustomers] = useState<CustomerListItem[] | null>(null);
   const [customerSearch, setCustomerSearch] = useState("");
+  const customerListRef = useRef<HTMLDivElement>(null);
   const [businessPhone, setBusinessPhone] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
   const [pixKey, setPixKey] = useState("");
@@ -130,7 +131,7 @@ export function AdminDashboard() {
   const screenTitle = { customers: "Clientes", insights: "Informações", recipes: "Receitas", profile: "Perfil" }[activeScreen];
 
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto", padding: "24px 18px 104px", minHeight: "100vh" }}>
+    <div className={activeScreen === "customers" ? "admin-screen customers-screen" : "admin-screen"}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
         <div>
           <p style={{ color: "var(--tomato-deep)", fontSize: 12, fontWeight: 700, letterSpacing: 0.4, margin: "0 0 3px", textTransform: "uppercase" }}>Pizzas Viver Canoas</p>
@@ -171,15 +172,17 @@ export function AdminDashboard() {
         <input
           type="search"
           value={customerSearch}
-          onChange={(event) => setCustomerSearch(event.target.value)}
+          onChange={(event) => {
+            setCustomerSearch(event.target.value);
+            if (customerListRef.current) customerListRef.current.scrollTop = 0;
+          }}
           placeholder="Nome, bloco ou apartamento"
           style={fieldInput}
         />
       </label>
-      {customerQuery && visibleCustomers.length === 0 && <p role="status">Nenhum cliente encontrado.</p>}
-
-      <div style={{ overflowX: "auto" }}>
-        <table className="customer-list-table" style={{ width: "100%", borderCollapse: "collapse", background: "white", borderRadius: 14, overflow: "hidden", boxShadow: "var(--shadow)" }}>
+      <div ref={customerListRef} className="customer-list-scroll" role="region" aria-label="Lista de clientes" tabIndex={0}>
+        {visibleCustomers.length === 0 ? <p role="status">Nenhum cliente encontrado.</p> : (
+        <table className="customer-list-table">
           <thead>
             <tr>
               <Th>Cliente</Th>
@@ -221,13 +224,13 @@ export function AdminDashboard() {
                     {c.loyalty_points}/10 {c.reward_available ? "🎁" : ""}
                   </span>
                 </Td>
-                <Td label="Link">
+                <Td className="customer-card-link">
                   <button onClick={() => sendAccessLink(c)} style={sendLinkBtn}>
                     Enviar link
                   </button>
                 </Td>
-                <Td label="Ações">
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <Td className="customer-card-actions">
+                  <div className="customer-action-buttons">
                     {c.reward_available ? (
                       <button onClick={() => runAction(c.id, "redeem", `Recompensa resgatada — ${c.name}`)} style={primaryBtn}>
                         Resgatar
@@ -240,8 +243,17 @@ export function AdminDashboard() {
                       </>
                     )}
                     {c.reward_available && <button onClick={() => setManageFor(c)} style={iconBtn} aria-label="Gerenciar pizzas">⚙</button>}
-                    <button onClick={() => openHistory(c)} style={iconBtn}>
-                      🕓
+                    <button
+                      type="button"
+                      className="customer-history-button"
+                      onClick={() => openHistory(c)}
+                      style={iconBtn}
+                      aria-label="Histórico de fidelidade"
+                      title="Histórico de fidelidade"
+                    >
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 12a9 9 0 1 1 2.6 6.4M3 4v8h8m1-5v5l3 2" />
+                      </svg>
                     </button>
                   </div>
                 </Td>
@@ -249,6 +261,7 @@ export function AdminDashboard() {
             ))}
           </tbody>
         </table>
+        )}
       </div></>}
 
       {activeScreen === "profile" && <div style={{ marginTop: 24, fontSize: 12.5, color: "var(--crust-soft)", background: "white", borderRadius: 14, padding: 18, boxShadow: "var(--shadow)" }}>
@@ -345,8 +358,8 @@ function StatCard({ num, label }: { num: number; label: string }) {
 function Th({ children }: { children: React.ReactNode }) {
   return <th style={{ textAlign: "left", fontSize: 12, color: "var(--crust-soft)", padding: "12px 14px", borderBottom: "1px solid var(--line)", fontWeight: 600 }}>{children}</th>;
 }
-function Td({ children, label }: { children: React.ReactNode; label?: string }) {
-  return <td data-label={label} style={{ padding: "12px 14px", borderBottom: "1px solid var(--line)", fontSize: 14, verticalAlign: "middle" }}>{children}</td>;
+function Td({ children, label, className }: { children: React.ReactNode; label?: string; className?: string }) {
+  return <td className={className} data-label={label} style={{ padding: "12px 14px", borderBottom: "1px solid var(--line)", fontSize: 14, verticalAlign: "middle" }}><div className="customer-field-value">{children}</div></td>;
 }
 
 const primaryBtn: React.CSSProperties = {
